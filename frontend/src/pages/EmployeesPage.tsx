@@ -22,27 +22,18 @@ import {
   IconSelector,
   IconX,
 } from '@tabler/icons-react'
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
 import { useEmployees, useMeta } from '../api/hooks'
 import type { Employee, SortField } from '../api/types'
 import EmployeeDrawer from '../components/EmployeeDrawer'
 import EmployeeFormModal from '../components/EmployeeFormModal'
 import SalaryChangeModal from '../components/SalaryChangeModal'
-import {
-  parseFilters,
-  toSearchParams,
-  toggleSort,
-  updateFilters,
-  type EmployeeFilters,
-} from '../lib/employeeQuery'
+import { DEFAULT_FILTERS, toggleSort } from '../lib/employeeQuery'
+import { useEmployeeFilters } from '../lib/useEmployeeFilters'
 import { formatDate, formatMoney, formatNumber } from '../lib/format'
 
 export default function EmployeesPage() {
-  const [params, setParams] = useSearchParams()
-  const filters = useMemo(() => parseFilters(params), [params])
-  const setFilters = (patch: Partial<EmployeeFilters>) =>
-    setParams(toSearchParams(updateFilters(filters, patch)))
+  const { filters, update: setFilters, apply, replace } = useEmployeeFilters()
 
   const meta = useMeta()
   const { data, error, isFetching } = useEmployees(filters)
@@ -71,7 +62,7 @@ export default function EmployeesPage() {
   const sortHeader = (field: SortField, label: string, align?: 'right') => (
     <Table.Th style={{ textAlign: align }}>
       <UnstyledButton
-        onClick={() => setParams(toSearchParams(toggleSort(filters, field)))}
+        onClick={() => apply((f) => toggleSort(f, field))}
         aria-label={`Sort by ${label}`}
       >
         <Group gap={4} justify={align === 'right' ? 'flex-end' : undefined} wrap="nowrap">
@@ -151,7 +142,7 @@ export default function EmployeesPage() {
             leftSection={<IconX size={14} />}
             onClick={() => {
               setSearchText('')
-              setParams(new URLSearchParams())
+              replace({ ...DEFAULT_FILTERS, page_size: filters.page_size })
             }}
           >
             Clear
