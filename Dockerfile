@@ -1,4 +1,4 @@
-# One image: build the React UI, then serve it and the API from FastAPI.
+# One image: build the React UI and the Spring Boot jar, then serve both from one JVM.
 
 FROM node:22-alpine AS ui
 WORKDIR /ui
@@ -7,19 +7,23 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.13-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    DATABASE_URL=sqlite:////data/salary.db \
+FROM maven:3.9-eclipse-temurin-21 AS api
+WORKDIR /api
+COPY backend/pom.xml ./
+RUN mvn -B -q dependency:go-offline
+COPY backend/src ./src
+RUN mvn -B -q package -DskipTests
+
+FROM eclipse-temurin:21-jre
+ENV DATABASE_URL="jdbc:sqlite:/data/salary.db?foreign_keys=on&journal_mode=WAL&busy_timeout=5000" \
     STATIC_DIR=/app/static \
+    SEED_MODE=if-empty \
     PORT=8000
 WORKDIR /app
-COPY backend/requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
-COPY backend/app ./app
+COPY --from=api /api/target/salary-management.jar ./app.jar
 COPY --from=ui /ui/dist ./static
 RUN mkdir -p /data && useradd --create-home appuser && chown -R appuser /data /app
 USER appuser
 EXPOSE 8000
-# Seed 10k employees on first boot only (idempotent), then serve.
-CMD python -m app.seed --if-empty && \
-    uvicorn --factory app.main:create_app --host 0.0.0.0 --port ${PORT}
+# Seeds 10,000 employees on first boot only (SEED_MODE=if-empty), then serves UI + API.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

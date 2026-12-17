@@ -12,14 +12,13 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-java@v4
         with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: backend/requirements-dev.txt
-      - run: pip install -r requirements-dev.txt
-      - run: ruff check . && ruff format --check .
-      - run: pytest --cov=app --cov-report=term-missing
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Format check, tests, coverage report
+        run: mvn -B spotless:check verify
 
   frontend:
     runs-on: ubuntu-latest
@@ -48,6 +47,7 @@ jobs:
       - name: Smoke test the image
         run: |
           docker run -d -p 8000:8000 --name app salary
-          for i in $(seq 1 30); do curl -sf localhost:8000/api/health && break; sleep 1; done
+          for i in $(seq 1 60); do curl -sf localhost:8000/api/health && break; sleep 1; done
           curl -sf localhost:8000/api/insights/overview | grep '"headcount":10000'
           curl -sf localhost:8000/employees | grep -q '<div id="root">'
+          curl -sf localhost:8000/ | grep -q '<div id="root">'
