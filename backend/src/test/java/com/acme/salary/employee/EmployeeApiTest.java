@@ -85,7 +85,7 @@ class EmployeeApiTest extends ApiTestBase {
           .andExpect(jsonPath("$.detail[0].loc[1]").value("country"));
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "rejects salary {0}")
     @ValueSource(longs = {0, -5, 2_000_000_000L})
     void rejectsOutOfRangeSalary(long salary) throws Exception {
       postJson("/api/employees", payload("salary", salary))

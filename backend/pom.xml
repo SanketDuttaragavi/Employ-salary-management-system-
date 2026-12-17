@@ -61,9 +61,25 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
       <plugin>
+        <!-- Report JUnit display names (e.g. parameter values) in the XML test reports. -->
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <statelessTestsetReporter
+              implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+            <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+          </statelessTestsetReporter>
+        </configuration>
+      </plugin>
+      <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
         <version>0.8.13</version>
+        <configuration>
+          <excludes>
+            <!-- Entry point only: SpringApplication.run(...) -->
+            <exclude>com/acme/salary/SalaryApplication.class</exclude>
+          </excludes>
+        </configuration>
         <executions>
           <execution>
             <goals><goal>prepare-agent</goal></goals>

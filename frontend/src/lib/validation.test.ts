@@ -21,7 +21,7 @@ describe('validation', () => {
     [undefined, 'Salary is required'],
     [2_000_000_000, 'Salary looks too large'],
     [85_000, null],
-  ])('positiveSalary(%s)', (input, expected) => {
+  ])('positiveSalary(%j) → %j', (input, expected) => {
     expect(positiveSalary(input as number)).toBe(expected)
   })
 
