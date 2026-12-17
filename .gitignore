@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.db
+*.db-journal
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# Misc
+.DS_Store
+.env
