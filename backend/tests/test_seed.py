@@ -61,3 +61,12 @@ def test_seed_database_inserts_and_resets():
     with make_session_factory(engine)() as db:
         assert db.scalar(select(func.count(Employee.id))) == 200
         assert db.scalar(select(func.count(func.distinct(SalaryHistory.employee_id)))) == 200
+
+
+def test_is_empty():
+    from app.seed import is_empty
+
+    engine = make_engine("sqlite://")
+    assert is_empty(engine)
+    seed_database(engine, count=5)
+    assert not is_empty(engine)

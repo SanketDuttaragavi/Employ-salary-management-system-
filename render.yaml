@@ -1,0 +1,10 @@
+# One-click deploy on Render (https://render.com): New > Blueprint > select this repo.
+services:
+  - type: web
+    name: acme-salary-management
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////data/salary.db

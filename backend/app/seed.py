@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
-from sqlalchemy import Engine, delete, insert
+from sqlalchemy import Engine, delete, func, insert, select
 
 from app.db import init_db, make_engine
 from app.domain.currency import COUNTRIES
@@ -162,6 +162,12 @@ def seed_database(engine: Engine, count: int = 10_000, seed: int = 42, reset: bo
     return len(data.employees)
 
 
+def is_empty(engine: Engine) -> bool:
+    init_db(engine)
+    with engine.connect() as conn:
+        return not conn.scalar(select(func.count(Employee.id)))
+
+
 def main() -> None:  # pragma: no cover - CLI wrapper
     from app.config import get_settings
 
@@ -170,10 +176,18 @@ def main() -> None:  # pragma: no cover - CLI wrapper
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--database-url", default=get_settings().database_url)
     parser.add_argument("--no-reset", action="store_true", help="append instead of replacing")
+    parser.add_argument(
+        "--if-empty", action="store_true", help="only seed when there are no employees (deploys)"
+    )
     args = parser.parse_args()
 
+    engine = make_engine(args.database_url)
+    if args.if_empty and not is_empty(engine):
+        print("Database already has employees; skipping seed")
+        return
+
     started = time.perf_counter()
-    n = seed_database(make_engine(args.database_url), args.count, args.seed, not args.no_reset)
+    n = seed_database(engine, args.count, args.seed, not args.no_reset)
     print(f"Seeded {n} employees in {time.perf_counter() - started:.2f}s -> {args.database_url}")
 
 
