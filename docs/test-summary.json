@@ -1,0 +1,16 @@
+{
+  "backend": {
+    "tests": 84,
+    "passed": 84,
+    "line": 98.7,
+    "branch": 88.2
+  },
+  "frontend": {
+    "tests": 58,
+    "passed": 58,
+    "line": 86.5,
+    "branch": 86.1
+  },
+  "commit": "2f63c19",
+  "generated": "2026-12-17 12:57 UTC"
+}
