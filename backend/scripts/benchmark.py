@@ -1,4 +1,7 @@
-"""Latency benchmark of read endpoints against the seeded DB: `python -m scripts.benchmark`."""
+"""Latency benchmark of read endpoints against the seeded DB.
+
+Usage (from backend/, after `python -m app.seed`):  python -W ignore -m scripts.benchmark
+"""
 
 import statistics
 import time
@@ -7,8 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 
-c = TestClient(create_app())
-for path in [
+PATHS = [
     "/api/insights/overview",
     "/api/insights/by-country",
     "/api/insights/by-job-title?country=IN",
@@ -19,23 +21,22 @@ for path in [
     "/api/employees?search=sharma&sort=salary_usd&order=desc",
     "/api/employees?country=US&job_title=Software%20Engineer&page=5",
     "/api/meta",
-]:
-    ts = []
-    for _ in range(20):
-        t = time.perf_counter()
-        r = c.get(path)
-        ts.append((time.perf_counter() - t) * 1000)
-        assert r.status_code == 200
-    print(f"{path:75s} p50={statistics.median(ts):6.1f}ms max={max(ts):6.1f}ms")
-o = c.get("/api/insights/overview").json()
-print(o)
-for r in c.get("/api/insights/by-country").json()[:4]:
-    print(
-        r["country"],
-        r["local"]["headcount"],
-        r["currency"],
-        r["local"]["median"],
-        round(r["usd"]["median"]),
-    )
-for r in c.get("/api/insights/by-job-title?country=IN").json()[:4]:
-    print(r["key"], r["stats"]["headcount"], r["stats"]["median"])
+]
+RUNS = 20
+
+
+def main() -> None:
+    client = TestClient(create_app())
+    for path in PATHS:
+        timings = []
+        for _ in range(RUNS):
+            started = time.perf_counter()
+            res = client.get(path)
+            timings.append((time.perf_counter() - started) * 1000)
+            assert res.status_code == 200, res.text
+        p50, worst = statistics.median(timings), max(timings)
+        print(f"{path:66s} p50={p50:6.1f}ms  max={worst:6.1f}ms")
+
+
+if __name__ == "__main__":
+    main()
