@@ -30,7 +30,7 @@ and *traceability* of every salary change.
 | Left out | Reasoning |
 |----------|-----------|
 | Authentication / RBAC / multi-tenant | Single persona; adds a lot of surface with no insight into the core problem. Designed so an auth middleware can be added at the API boundary. Called out as the #1 item before production. |
-| Live FX rates | A static, dated FX table (`backend/app/domain/currency.py`) gives deterministic, explainable numbers. Live rates make reports drift day-to-day and add an external dependency. |
+| Live FX rates | A static, dated FX table (`backend/src/main/java/com/acme/salary/domain/Currencies.java`) gives deterministic, explainable numbers. Live rates make reports drift day-to-day and add an external dependency. |
 | Payroll processing (tax, deductions, payslips, bonuses, equity) | That is a payroll system, not salary *management*. Base annual salary is the unit HR reasons about. |
 | Gender / ethnicity pay-gap analytics | Requires collecting sensitive personal data with legal (GDPR) implications; should be a conscious product decision, not a side feature. The insight engine is generic so a dimension can be added later. |
 | Bulk Excel import/export | Valuable for migration, but the seed script proves bulk ingestion; CSV import is the first follow-up. |
@@ -40,5 +40,5 @@ and *traceability* of every salary change.
 ## Non-functional requirements
 - **Performance**: directory page and every insight endpoint respond in < 200 ms on 10k employees with SQLite (measured in `docs/PERFORMANCE.md`).
 - **Correctness**: money stored as integers (whole currency units); medians computed exactly; currency is derived from country, never typed free-hand.
-- **Quality**: fast deterministic unit + API tests (in-memory SQLite), typed code, linting.
+- **Quality**: fast deterministic unit + API tests (real SQLite, isolated per test), typed code, formatting and linting enforced in CI.
 - **Deployability**: single Docker image serving API + built UI.

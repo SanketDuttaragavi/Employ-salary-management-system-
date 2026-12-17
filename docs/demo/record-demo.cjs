@@ -1,11 +1,12 @@
 /**
  * Records the product walkthrough video with Playwright.
  *
- *   backend:  python -m app.seed && uvicorn --factory app.main:create_app --port 8000
- *   frontend: npm run dev
+ *   backend:  cd backend && mvn spring-boot:run   (seeds 10,000 employees on first start)
+ *   frontend: cd frontend && npm run dev
  *   then:     node docs/demo/record-demo.cjs   (needs the `playwright` package)
  *
  * Captions are injected into the page so the video explains itself without narration.
+ * The script also asserts key outcomes, so it doubles as an end-to-end smoke test.
  */
 const { chromium } = require('playwright')
 const path = require('path')
@@ -56,6 +57,8 @@ const pause = (page, ms = 1800) => page.waitForTimeout(ms)
   await pause(page, 1000)
   await page.getByLabel('Job title filter', { exact: true }).first().click()
   await page.getByRole('option', { name: 'Software Engineer', exact: true }).click()
+  // Guard: both filters must survive the pending debounced search (regression check).
+  await page.waitForURL(/country=IN.*job_title=Software/)
   await pause(page, 1500)
   await caption(page, 'Sort by salary — normalised to USD in SQL so mixed currencies sort correctly')
   await page.getByRole('button', { name: 'Sort by Salary' }).click()
@@ -66,6 +69,8 @@ const pause = (page, ms = 1800) => page.waitForTimeout(ms)
   // 2. Details + salary change
   await caption(page, 'Open an employee: profile and full salary history with % change per step')
   await page.locator('tbody tr').first().click()
+  const opened = await page.getByRole('dialog').innerText()
+  if (!opened.includes('India')) throw new Error('Expected an employee in India, got: ' + opened)
   await pause(page, 3000)
 
   await caption(page, 'Change salary: quick raises, live delta, and a mandatory reason for the audit trail')
@@ -78,6 +83,7 @@ const pause = (page, ms = 1800) => page.waitForTimeout(ms)
   await pause(page, 800)
   await page.getByRole('button', { name: 'Save salary' }).click()
   await caption(page, 'Saved — the history timeline updates immediately')
+  await page.getByRole('dialog').getByText('Annual review').first().waitFor()
   await pause(page, 3000)
   await page.keyboard.press('Escape')
   await pause(page, 600)
