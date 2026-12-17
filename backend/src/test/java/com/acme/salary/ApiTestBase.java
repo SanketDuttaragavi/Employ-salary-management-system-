@@ -3,6 +3,7 @@ package com.acme.salary;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.acme.salary.seed.DatabaseSeeder;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -47,8 +48,7 @@ public abstract class ApiTestBase {
 
   @BeforeEach
   void cleanDatabase() {
-    jdbc.update("DELETE FROM salary_history");
-    jdbc.update("DELETE FROM employees");
+    DatabaseSeeder.deleteAll(jdbc);
   }
 
   /** A valid create-employee payload (snake_case, as the client sends it) with overrides. */
