@@ -26,7 +26,8 @@ RUNS = 20
 
 
 def main() -> None:
-    client = TestClient(create_app())
+    app = create_app()
+    client = TestClient(app)
     for path in PATHS:
         timings = []
         for _ in range(RUNS):
@@ -36,6 +37,7 @@ def main() -> None:
             assert res.status_code == 200, res.text
         p50, worst = statistics.median(timings), max(timings)
         print(f"{path:66s} p50={p50:6.1f}ms  max={worst:6.1f}ms")
+    app.state.engine.dispose()
 
 
 if __name__ == "__main__":

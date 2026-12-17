@@ -1,5 +1,7 @@
 """Application factory. `create_app` takes an optional DB URL so tests can inject :memory:."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -22,7 +24,12 @@ def create_app(database_url: str | None = None, static_dir: Path | None = None) 
     engine = make_engine(database_url or settings.database_url)
     init_db(engine)
 
-    app = FastAPI(title="ACME Salary Management", version="0.1.0")
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        engine.dispose()  # close pooled connections on shutdown
+
+    app = FastAPI(title="ACME Salary Management", version="0.1.0", lifespan=lifespan)
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
 

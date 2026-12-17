@@ -10,7 +10,9 @@ _seq = itertools.count(1)
 
 @pytest.fixture
 def app():
-    return create_app("sqlite://")  # fresh in-memory DB per test => isolated & fast
+    application = create_app("sqlite://")  # fresh in-memory DB per test => isolated & fast
+    yield application
+    application.state.engine.dispose()
 
 
 @pytest.fixture

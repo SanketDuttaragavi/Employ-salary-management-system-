@@ -9,6 +9,13 @@ from app.models import Employee, SalaryHistory
 from app.seed import REFERENCE_DATE, _round_salary, generate, seed_database
 
 
+@pytest.fixture
+def engine():
+    e = make_engine("sqlite://")
+    yield e
+    e.dispose()
+
+
 @pytest.fixture(scope="module")
 def data():
     return generate(2_000, seed=7)
@@ -54,8 +61,7 @@ def test_salaries_are_rounded_to_human_granularity():
     assert _round_salary(2_345_678, 0.012) == 2_300_000  # INR -> lakhs
 
 
-def test_seed_database_inserts_and_resets():
-    engine = make_engine("sqlite://")
+def test_seed_database_inserts_and_resets(engine):
     seed_database(engine, count=300, seed=3)
     seed_database(engine, count=200, seed=3)  # reset => replaces, not appends
     with make_session_factory(engine)() as db:
@@ -63,10 +69,9 @@ def test_seed_database_inserts_and_resets():
         assert db.scalar(select(func.count(func.distinct(SalaryHistory.employee_id)))) == 200
 
 
-def test_is_empty():
+def test_is_empty(engine):
     from app.seed import is_empty
 
-    engine = make_engine("sqlite://")
     assert is_empty(engine)
     seed_database(engine, count=5)
     assert not is_empty(engine)
