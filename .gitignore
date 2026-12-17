@@ -19,3 +19,9 @@ coverage/
 # Misc
 .DS_Store
 .env
+
+# Java
+target/
+*.class
+.idea/
+*.iml
