@@ -1,5 +1,6 @@
 """Pure statistics helpers. No I/O, so they are cheap to test exhaustively."""
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -69,3 +70,16 @@ def histogram(values: Sequence[float], bucket_size: float) -> list[tuple[float, 
         counts[idx] = counts.get(idx, 0) + 1
     lo, hi = min(counts), max(counts)
     return [(i * bucket_size, counts.get(i, 0)) for i in range(lo, hi + 1)]
+
+
+def nice_bucket_size(lo: float, hi: float, target_buckets: int = 20) -> float:
+    """A human-friendly bucket width (1, 2, 2.5 or 5 x 10^k) giving ~target_buckets."""
+    span = hi - lo
+    if span <= 0:
+        return 1.0
+    raw = span / target_buckets
+    magnitude = 10 ** math.floor(math.log10(raw))
+    for step in (1, 2, 2.5, 5, 10):
+        if raw <= step * magnitude:
+            return step * magnitude
+    return 10 * magnitude  # pragma: no cover - loop always returns

@@ -1,6 +1,6 @@
 import pytest
 
-from app.domain.statistics import histogram, median, percentile, summarize
+from app.domain.statistics import histogram, median, nice_bucket_size, percentile, summarize
 
 
 class TestMedian:
@@ -54,3 +54,13 @@ class TestHistogram:
     def test_invalid_bucket_size(self):
         with pytest.raises(ValueError):
             histogram([1], 0)
+
+
+class TestNiceBucketSize:
+    def test_rounds_up_to_nice_step(self):
+        assert nice_bucket_size(0, 190_000, 20) == 10_000
+        assert nice_bucket_size(0, 300_000, 20) == 20_000
+        assert nice_bucket_size(0, 450_000, 20) == 25_000
+
+    def test_degenerate_range(self):
+        assert nice_bucket_size(5, 5) == 1.0

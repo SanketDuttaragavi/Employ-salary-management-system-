@@ -7,7 +7,8 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.db import init_db, make_engine, make_session_factory
-from app.routers import employees, meta
+from app.domain.currency import UnknownCountryError
+from app.routers import employees, insights, meta
 from app.services.errors import BusinessRuleError, ConflictError, NotFoundError, ServiceError
 
 _STATUS = {NotFoundError: 404, ConflictError: 409, BusinessRuleError: 422}
@@ -33,7 +34,12 @@ def create_app(database_url: str | None = None) -> FastAPI:
     async def _service_error(_: Request, exc: ServiceError):
         return JSONResponse(status_code=_STATUS.get(type(exc), 400), content={"detail": str(exc)})
 
+    @app.exception_handler(UnknownCountryError)
+    async def _unknown_country(_: Request, exc: UnknownCountryError):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
+
     app.include_router(employees.router)
+    app.include_router(insights.router)
     app.include_router(meta.router)
 
     if settings.static_dir and settings.static_dir.exists():

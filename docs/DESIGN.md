@@ -45,9 +45,9 @@ Decisions:
 - **Composite index (country, job_title)** backs the most common insight query (F6) and directory filters.
 
 ## Insights computation
-SQL does the grouping/aggregation (`COUNT/MIN/MAX/AVG`). SQLite has no `MEDIAN`, so for
-medians we stream `(group_key, salary)` ordered by key and compute exact medians in Python
-(`domain/statistics.py`). For 10k rows this is ~1 ms; see `PERFORMANCE.md` for the path to
+A single scan selects only `(group_key, country, salary)`; grouping and exact statistics
+(min, max, mean, median, p25, p75) run in pure Python (SQLite has no `MEDIAN`), in
+`domain/statistics.py`. For 10k rows this is a few ms; see `PERFORMANCE.md` for the path to
 millions of rows (pre-aggregated tables or Postgres `percentile_cont`).
 
 USD normalisation uses a static, dated FX table. Within-country stats are reported in local
