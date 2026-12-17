@@ -31,7 +31,7 @@ Prerequisites: **Java 21 (JDK)** and **Node.js 20+**. Maven is *not* needed; the
 Maven Wrapper (`mvnw`) downloads it.
 
 ```bash
-git clone -b claude/employee-salary-management-xyvcyo https://github.com/SanketDuttaragavi/Employ-salary-management-system-.git
+git clone https://github.com/SanketDuttaragavi/Employ-salary-management-system-.git
 cd Employ-salary-management-system-
 ```
 
