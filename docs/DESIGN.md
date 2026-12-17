@@ -59,7 +59,7 @@ distribution) are in USD.
 |---|---|---|
 | GET | `/api/employees?search=&country=&department=&job_title=&sort=&order=&page=&page_size=` | paginated directory |
 | POST | `/api/employees` | create |
-| GET/PUT/DELETE | `/api/employees/{id}` | read / update / delete |
+| GET/PATCH/DELETE | `/api/employees/{id}` | read / partial update (profile; salary only on currency-changing relocation) / delete |
 | POST | `/api/employees/{id}/salary` | change salary with reason (writes history) |
 | GET | `/api/employees/{id}/salary-history` | history, newest first |
 | GET | `/api/meta` | countries (+currency), departments, job titles for filters/forms |
@@ -68,3 +68,38 @@ distribution) are in USD.
 | GET | `/api/insights/by-job-title?country=` | per-title stats (optionally within a country) |
 | GET | `/api/insights/by-department` | per-department stats (USD) |
 | GET | `/api/insights/distribution?country=` | USD salary histogram |
+| GET | `/api/health` | liveness for the deploy platform |
+
+Interactive OpenAPI docs are served at `/docs` when the backend runs.
+
+## Frontend structure
+
+```
+src/
+  api/        client.ts (fetch + error mapping), hooks.ts (TanStack Query), types.ts (API contract)
+  lib/        pure, fully unit-tested logic: URL filter state, formatting, validation
+  components/ EmployeeFormModal, SalaryChangeModal, EmployeeDrawer, PayBand, StatCard
+  pages/      EmployeesPage, InsightsPage (lazy-loaded: it carries the chart library)
+```
+
+- **Server state** lives in TanStack Query; every write invalidates `employees`, `insights`
+  and `meta`, so the directory, the open drawer and the charts never show stale numbers.
+- **Directory state lives in the URL** (`?country=IN&sort=salary_usd&order=desc&page=3`):
+  bookmarkable, shareable with a colleague, and the back button works. Changing any filter
+  resets to page 1 (otherwise narrowing a filter on page 40 shows an empty table).
+- **Validation is duplicated on purpose**: the client mirrors the rules for instant feedback,
+  the API remains the source of truth and its messages are surfaced verbatim.
+
+## Trade-offs
+
+| Decision | Alternative | Why this one |
+|---|---|---|
+| SQLite | Postgres | Zero-ops, a single file, easily fast enough for 10k rows (see PERFORMANCE.md). SQLAlchemy keeps the swap to Postgres a config change. |
+| Exact stats in Python | SQL aggregates / pre-aggregated tables | SQLite lacks `MEDIAN`/`PERCENTILE`; at 10k rows one narrow scan costs ~5–20 ms. Simpler and exact; revisit past ~1M rows. |
+| No caching of insights | Cache + invalidate on write | Not needed at measured latencies; caching adds an invalidation problem for no user-visible gain. |
+| Offset pagination | Keyset/cursor pagination | HR needs "jump to page N" and total counts; offset is fine at 10k. Stable ordering via an `id` tiebreak. |
+| `LIKE '%term%'` search | FTS5 index | A 10k-row scan is ~10 ms. FTS5 would be the next step for fuzzy search or much larger data. |
+| Salary only via a dedicated endpoint | Editable in the profile form | Guarantees every change has a reason in history. Exception: cross-currency relocation, where the old number is meaningless and the API *requires* a new salary. |
+| Hard delete | Soft delete / archive | Simpler; real HR systems need leavers retained for compliance — listed as a follow-up. |
+| Static FX table | Live rates | Reproducible, explainable reports; the as-of date is shown in the UI. |
+| Single Docker image (FastAPI serves the SPA) | Separate frontend host + API | One deployable unit, no CORS in production, trivial to run anywhere. |
